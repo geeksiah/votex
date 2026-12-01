@@ -30,6 +30,8 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
   const [cats, setCats] = useState<string[]>(contestant?.categoryIds ?? (defaultCategory ? [defaultCategory] : []));
   const [code, setCode] = useState(contestant?.code ?? suggestedCode);
   const [phone, setPhone] = useState(contestant?.phone ?? "");
+  const [email, setEmail] = useState(contestant?.email ?? "");
+  const [subtitle, setSubtitle] = useState(contestant?.subtitle ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(contestant?.photoUrl ?? null);
   const [visible, setVisible] = useState(contestant?.visible ?? true);
@@ -49,6 +51,7 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
   function reset() {
     setName("");
     setPhone("");
+    setEmail("");
     setFile(null);
     setPreview(null);
     setErrors({});
@@ -58,6 +61,7 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
     const e: Record<string, string> = {};
     if (!name.trim()) e.name = "Enter the name voters see, like Kwame Owusu";
     if (!CODE.test(code)) e.code = "Use capital letters, numbers and dashes, like AMA-032";
+    if (email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) e.email = "Enter an email, like kobby@gmail.com";
     if (phone && !/^\+?[\d\s]{9,16}$/.test(phone.trim())) e.phone = "Enter a phone number, like 020 118 4420";
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -71,12 +75,12 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
 
     let id = contestant?.id;
     if (id) {
-      const { error } = await supabase.from("contestants").update({ name: name.trim(), code, visible }).eq("id", id);
+      const { error } = await supabase.from("contestants").update({ name: name.trim(), code, visible, subtitle: subtitle.trim() || null }).eq("id", id);
       if (error) return fail(error.code === "23505" ? "This code is taken. Try another." : "We could not save this. Try again.", error.code === "23505" ? "code" : "name");
     } else {
       const { data, error } = await supabase
         .from("contestants")
-        .insert({ event_id: event.id, tenant_id: event.tenantId, name: name.trim(), code })
+        .insert({ event_id: event.id, tenant_id: event.tenantId, name: name.trim(), code, subtitle: subtitle.trim() || null })
         .select("id")
         .single();
       if (error || !data) return fail(error?.code === "23505" ? "This code is taken. Try another." : "We could not save this. Try again.", error?.code === "23505" ? "code" : "name");
@@ -90,9 +94,11 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
     if (add.length) await supabase.from("category_entries").insert(add.map((category_id) => ({ category_id, contestant_id: id, tenant_id: event.tenantId })));
     if (drop.length) await supabase.from("category_entries").delete().eq("contestant_id", id).in("category_id", drop);
 
-    // Phone lives in the team-only contacts table.
-    if (phone.trim() || contestant?.phone) {
-      await supabase.from("contestant_contacts").upsert({ contestant_id: id, tenant_id: event.tenantId, phone: phone.trim() || null });
+    // Phone and email live in the team-only contacts table. The email signs them in to their contestant page.
+    if (phone.trim() || contestant?.phone || email.trim() || contestant?.email) {
+      await supabase
+        .from("contestant_contacts")
+        .upsert({ contestant_id: id, tenant_id: event.tenantId, phone: phone.trim() || null, email: email.trim().toLowerCase() || null });
     }
 
     if (file) {
@@ -178,6 +184,7 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
           </div>
 
           <TextField label="Name voters see" value={name} maxLength={80} placeholder="Kwame Owusu" onChange={(e) => setName(e.target.value)} error={errors.name} autoFocus={!contestant} />
+          <TextField label="Line under the name (optional)" value={subtitle} maxLength={80} placeholder="Level 300 · Economics" onChange={(e) => setSubtitle(e.target.value)} valueSize="md" />
 
           <div className="flex flex-col gap-2">
             <span className="vx-body-md-medium text-fg">Categories</span>
@@ -223,6 +230,20 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
             error={errors.code}
           />
           <TextField
+            label="Email (optional)"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            maxLength={254}
+            placeholder="kobby@gmail.com"
+            onChange={(e) => setEmail(e.target.value)}
+            helper="They sign in with it to get their link, code and share cards."
+            error={errors.email}
+          />
+          <TextField
             label="Phone (optional)"
             type="tel"
             inputMode="tel"
@@ -231,7 +252,7 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
             maxLength={20}
             placeholder="020 118 4420"
             onChange={(e) => setPhone(e.target.value)}
-            helper="We text them their share link and QR."
+            helper="For the SMS add-on: we text them their link and code."
             error={errors.phone}
           />
           {contestant ? (

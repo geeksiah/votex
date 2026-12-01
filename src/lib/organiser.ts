@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { storageUrl } from "@/lib/event-metadata";
+import { acceptMyInvites } from "@/lib/invites";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
@@ -34,13 +35,17 @@ export async function requireUser(next: string) {
  */
 export async function requireOrganiser(next: string) {
   const { supabase, user } = await requireUser(next);
-  const { data: member } = await supabase
-    .from("tenant_members")
-    .select("role, tenants(id, name, accent, logo_path, country, default_currency)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const findMember = () =>
+    supabase
+      .from("tenant_members")
+      .select("role, tenants(id, name, accent, logo_path, country, default_currency)")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+  let { data: member } = await findMember();
+  // First sign-in of someone invited to a team (O18): join it before sending them to set-up.
+  if (!member && (await acceptMyInvites(supabase)) > 0) ({ data: member } = await findMember());
 
   const t = member?.tenants as unknown as {
     id: string;

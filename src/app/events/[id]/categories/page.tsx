@@ -10,7 +10,7 @@ export default async function CategoriesPage({ params, searchParams }: { params:
   const { id } = await params;
   const { edit } = await searchParams;
   const { supabase, user, role, organiser, event } = await requireEvent(id, `/events/${id}/categories`);
-  const [{ data: cats }, { count: contestants }] = await Promise.all([
+  const [{ data: cats }, { count: contestants }, { data: totals }] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name, group_name, position, price_minor, visible, category_entries(count)")
@@ -19,7 +19,10 @@ export default async function CategoriesPage({ params, searchParams }: { params:
       .order("position")
       .order("created_at"),
     supabase.from("contestants").select("id", { count: "exact", head: true }).eq("event_id", id),
+    supabase.from("vote_totals").select("category_id, votes").eq("event_id", id),
   ]);
+  const votesBy = new Map<string, number>();
+  for (const t of totals ?? []) votesBy.set(t.category_id, (votesBy.get(t.category_id) ?? 0) + Number(t.votes));
 
   const items: CategoryItem[] = (cats ?? []).map((c) => ({
     id: c.id,
@@ -29,8 +32,7 @@ export default async function CategoriesPage({ params, searchParams }: { params:
     priceMinor: c.price_minor,
     visible: c.visible,
     contestants: (c.category_entries as unknown as { count: number }[])[0]?.count ?? 0,
-    // Votes arrive with the vote ledger (build step 3).
-    votes: 0,
+    votes: votesBy.get(c.id) ?? 0,
   }));
 
   return (

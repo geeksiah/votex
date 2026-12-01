@@ -80,6 +80,10 @@ export type WizardDraft = {
   defaultPick: number;
   rounds: WizardRound[];
   step: number;
+  /** Free poll: voting with no price, an email code per person and a vote limit. */
+  free?: boolean;
+  pollLimit?: number;
+  pollPeriod?: "event" | "day";
 };
 
 const SWATCHES = ["#C2410C", "#0E7C66", "#1D4ED8", "#B4232A", "#7C5A10", "#18181B"];
@@ -151,6 +155,9 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
   const [priceText, setPriceText] = useState(money(draft?.priceMinor ?? 100));
   const [picks] = useState<number[]>(draft?.quickPicks?.length ? draft.quickPicks : DEFAULT_QUICK_PICKS);
   const [defaultPick, setDefaultPick] = useState(draft?.defaultPick ?? 10);
+  const [free, setFree] = useState(draft?.free ?? false);
+  const [pollLimit, setPollLimit] = useState(draft?.pollLimit ?? 1);
+  const [pollPeriod, setPollPeriod] = useState<"event" | "day">(draft?.pollPeriod ?? "event");
   const [rounds, setRounds] = useState<RoundDraft[]>(() =>
     draft?.rounds.length
       ? draft.rounds.map((r) => ({
@@ -229,7 +236,7 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
     }
     if (s === "look" && !accentValid) e.accent = "Enter a colour code like #C2410C";
     if (s === "rules" && type === "nominations" && feeOn && (feeMinor === null || feeMinor <= 0)) e.fee = `Enter a fee, like ${money(500)}`;
-    if (s === "price" && (priceMinor === null || priceMinor <= 0)) e.price = `Enter a price, like ${money(100)}`;
+    if (s === "price" && !free && (priceMinor === null || priceMinor <= 0)) e.price = `Enter a price, like ${money(100)}`;
     setErrors(e);
     if (s === "rounds") {
       const p = roundProblems(rounds);
@@ -250,7 +257,9 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
     const windowOpens = paid && ordered.length ? iso(ordered[0]!.opens) : iso(opens);
     const windowCloses = type === "tickets" ? null : paid && ordered.length ? iso(ordered[ordered.length - 1]!.closes) : iso(closes);
     const row = {
-      type,
+      type: type === "paid_voting" && free ? ("free_poll" as const) : type,
+      poll_limit: pollLimit,
+      poll_period: pollPeriod,
       name: name.trim() || "Untitled event",
       slug: slug && slugState !== "taken" && slugState !== "invalid" ? slug : undefined,
       opens_at: windowOpens,
@@ -266,7 +275,7 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
       nominators,
       nomination_fee_minor: type === "nominations" && feeOn ? feeMinor : null,
       allow_self_nomination: selfNomination,
-      price_minor: paid && priceMinor !== null ? priceMinor : null,
+      price_minor: paid && !free && priceMinor !== null ? priceMinor : null,
       quick_picks: picks,
       default_pick: defaultPick,
       setup_step: nextStep,
@@ -341,7 +350,7 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
       setBusy(false);
       if (!saved) return setErrors({ form: "We could not save this event. Try again." });
       // Awards and nominations go straight to their next job: categories.
-      router.push(type === "paid_voting" || type === "nominations" ? `/events/${saved}/categories` : "/events");
+      router.push(type === "tickets" ? `/events/${saved}/tickets` : `/events/${saved}/categories`);
       router.refresh();
       return;
     }
@@ -369,7 +378,7 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
     look: ["Choose the look", "We filled this in from your organisation. Change it for this event if you like."],
     rounds: ["Plan your rounds", "Most events need one. Add more for heats, finals or judges."],
     rules: [type === "nominations" ? "Set the nomination rules" : "Set the voting rules"],
-    price: ["Set the vote price"],
+    price: [free ? "Free voting" : "Set the vote price", "Paid votes, or free votes with one email check per person."],
     review: ["Check and save"],
   };
   const [title, subtitle] = titles[step];
@@ -380,7 +389,7 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
   const dateLabels: [string, string] = type === "nominations" ? ["Nominations open", "Nominations close"] : ["Voting opens", "Voting closes"];
 
   let aside: React.ReactNode;
-  if (step === "price") aside = <VoterPreview price={priceMinor ?? 0} picks={picks} pick={defaultPick} money={money} />;
+  if (step === "price") aside = free ? <FreePreview limit={pollLimit} perDay={pollPeriod === "day"} /> : <VoterPreview price={priceMinor ?? 0} picks={picks} pick={defaultPick} money={money} />;
   if (step === "rounds" && rounds.length > 1) aside = <WinnerSplit rounds={rounds} />;
 
   return (
@@ -568,6 +577,67 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
         ) : null}
 
         {step === "price" ? (
+          <div role="radiogroup" aria-label="Paid or free" className="grid grid-cols-2 gap-3">
+            {[
+              { v: false, t: "Paid votes", l: "Fans buy votes with MoMo or card" },
+              { v: true, t: "Free votes", l: "Each person checks their email once" },
+            ].map((o) => (
+              <button
+                key={o.t}
+                type="button"
+                role="radio"
+                aria-checked={free === o.v}
+                onClick={() => setFree(o.v)}
+                className={cx(
+                  "vx-press flex flex-col items-start gap-1 rounded-md border bg-bg p-4 text-left transition-colors",
+                  free === o.v ? "border-fg shadow-[inset_0_0_0_1px_var(--vx-color-fg)]" : "border-border-strong hover:bg-subtle",
+                )}
+              >
+                <span className="vx-body-md-strong text-fg">{o.t}</span>
+                <span className="vx-caption text-muted">{o.l}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {step === "price" && free ? (
+          <>
+            <div className="flex flex-col gap-2.5">
+              <span className="vx-body-md-medium text-fg">Free votes per person in each category</span>
+              <QuickPick
+                label="Free votes per person in each category"
+                options={[1, 3, 5, 10].map((n) => ({ value: String(n), label: String(n) }))}
+                value={String(pollLimit)}
+                onChange={(v) => setPollLimit(Number(v))}
+                className="flex-nowrap [&>button]:min-w-0"
+              />
+            </div>
+            <div className="flex flex-col gap-2.5">
+              <span className="vx-body-md-medium text-fg">How often</span>
+              <QuickPick
+                label="How often"
+                options={[
+                  { value: "event", label: "Once" },
+                  { value: "day", label: "Every day" },
+                ]}
+                value={pollPeriod}
+                onChange={(v) => setPollPeriod(v === "day" ? "day" : "event")}
+                className="flex-nowrap [&>button]:min-w-0"
+              />
+              <p className="vx-caption text-muted">
+                {pollPeriod === "day" ? "Votes come back each day, so fans return to vote again." : "Each person votes once for the whole event."}
+              </p>
+            </div>
+            <div className="flex gap-3 rounded-md bg-subtle p-4">
+              <Icon name="mail" size={20} className="shrink-0 text-muted" />
+              <p className="vx-caption text-fg">
+                Voters confirm their email with a 6-digit code before their first vote. Phone codes come with the SMS add-on. No payout account is needed.
+              </p>
+            </div>
+          </>
+        ) : null}
+
+        {step === "price" && !free ? (
           <>
             <TextField
               label="Price per vote"
@@ -611,7 +681,11 @@ export function Wizard({ organiser, siteHost, draft, preview }: Props) {
                 <>
                   <Row label="Voting" value={range} divided />
                   <Row label="Rounds" value={`${rounds.length} · ${rounds.map((r) => (r.mode === "public" ? "public vote" : "judges")).join(", ")}`} divided />
-                  <Row label="Price" value={`${money(priceMinor ?? 0)} per vote`} divided />
+                  <Row
+                    label="Price"
+                    value={free ? `Free · ${pollLimit} ${pollLimit === 1 ? "vote" : "votes"} per person per category${pollPeriod === "day" ? " each day" : ""}` : `${money(priceMinor ?? 0)} per vote`}
+                    divided
+                  />
                 </>
               ) : null}
               {type === "election" ? (
@@ -796,6 +870,27 @@ function ColourField({
 }
 
 // Desktop 1280 · step 6 "What voters see".
+function FreePreview({ limit, perDay }: { limit: number; perDay: boolean }) {
+  return (
+    <div className="flex w-[348px] flex-col gap-4 rounded-lg bg-subtle p-6">
+      <p className="vx-caption-medium text-muted">What voters see</p>
+      <div className="flex flex-col gap-3.5 rounded-[20px] bg-bg p-5 shadow-[0_8px_24px_rgba(0,0,0,0.1)]">
+        <p className="text-[20px] leading-[1.3] font-semibold text-fg">Vote for Efua Mensah</p>
+        <p className="vx-caption text-muted">Best Female Vocalist · free</p>
+        <div className="flex items-start gap-2.5 rounded-md bg-subtle p-3">
+          <Icon name="check" size={18} className="mt-px shrink-0 text-success-fg" />
+          <p className="vx-caption text-fg">
+            {limit === 1 ? "One free vote" : `${limit} free votes`} per person in each category{perDay ? ", every day" : ""}.
+          </p>
+        </div>
+        <span aria-hidden className={cx(buttonClass({ size: "md", block: true }), "pointer-events-none")}>
+          Vote for Efua · free
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function VoterPreview({ price, picks, pick, money }: { price: number; picks: number[]; pick: number; money: (m: number) => string }) {
   return (
     <div className="flex w-[348px] flex-col gap-4 rounded-lg bg-subtle p-6">

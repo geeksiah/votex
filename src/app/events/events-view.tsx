@@ -3,7 +3,9 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { EventLogo, StatusBadge } from "@/components/ui/badges";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { LinkPending } from "@/components/motion/link-pending";
 import { cx } from "@/lib/cx";
+import { EventMenu } from "./event-menu";
 import { eventDateLine, type EventStatusValue } from "@/lib/event-display";
 
 // O2 · Events home (approved 22 Nov 2026). Desktop 1280: 3-column cards. Tablet 1024/768: 2 columns.
@@ -21,6 +23,9 @@ export type EventListItem = {
   logoUrl: string | null;
   /** Wizard step to reopen; null once the wizard is finished. */
   setupStep: number | null;
+  /** Votes counted so far (published events). */
+  votes?: number;
+  slug?: string;
 };
 
 export type EventFilter = "all" | EventStatusValue;
@@ -43,9 +48,11 @@ type Props = {
   canCreate: boolean;
   events: EventListItem[];
   filter: EventFilter;
+  /** Owners and admins: duplicate and delete. */
+  canManage?: boolean;
 };
 
-export function EventsView({ organisation, person, canCreate, events, filter }: Props) {
+export function EventsView({ organisation, person, canCreate, events, filter, canManage = canCreate }: Props) {
   const count = (s: EventFilter) => (s === "all" ? events.length : events.filter((e) => e.status === s).length);
   const shown = filter === "all" ? events : events.filter((e) => e.status === filter);
   const live = count("live");
@@ -90,7 +97,7 @@ export function EventsView({ organisation, person, canCreate, events, filter }: 
 
           <div className="mt-1 flex flex-col gap-3 md:mt-0 md:grid md:grid-cols-2 md:gap-5 xl:grid-cols-3">
             {shown.map((e) => (
-              <EventCard key={e.id} event={e} />
+              <EventCard key={e.id} event={e} canManage={canManage} />
             ))}
           </div>
         </div>
@@ -109,12 +116,12 @@ export function EventsView({ organisation, person, canCreate, events, filter }: 
 
 function thirdLine(e: EventListItem): string {
   if (e.status === "draft") return e.setupStep !== null ? "Finish setting up" : "Add categories and contestants";
-  // Vote and voter counts arrive with the vote ledger (build step 3).
-  if (e.type === "election") return "No voters on the list yet";
+  if (e.votes) return `${new Intl.NumberFormat("en-GH").format(e.votes)} ${e.votes === 1 ? "vote" : "votes"}`;
+  if (e.type === "election") return "No ballots yet";
   return "No votes yet";
 }
 
-function EventCard({ event: e }: { event: EventListItem }) {
+function EventCard({ event: e, canManage }: { event: EventListItem; canManage: boolean }) {
   const body = (
     <>
       {/* Phone thumbnail */}
@@ -143,17 +150,20 @@ function EventCard({ event: e }: { event: EventListItem }) {
         <p className="hidden vx-body-md text-muted md:block">{eventDateLine(e)}</p>
         <p className="vx-caption text-muted md:mt-1 md:vx-body-md-medium md:text-fg">{thirdLine(e)}</p>
       </div>
-      <Icon name="chevron-right" size={20} className="shrink-0 text-muted md:hidden" />
     </>
   );
   const cls =
-    "flex items-center gap-3.5 overflow-hidden rounded-md border border-border bg-surface p-3.5 md:flex-col md:items-stretch md:gap-0 md:p-0";
-  // Unfinished drafts reopen the wizard; every other event opens its pages (Categories until O4 Overview is built).
-  const href = e.status === "draft" && e.setupStep !== null ? `/events/${e.id}/setup` : `/events/${e.id}/categories`;
+    "vx-press flex items-center gap-3.5 overflow-hidden rounded-md border border-border bg-surface p-3.5 transition-[border-color,box-shadow] md:flex-col md:items-stretch md:gap-0 md:p-0 md:hover:shadow-[0_4px_16px_rgb(0_0_0/0.06)]";
+  // Unfinished drafts reopen the wizard; every other event opens its overview.
+  const href = e.status === "draft" && e.setupStep !== null ? `/events/${e.id}/setup` : `/events/${e.id}/overview`;
   return (
-    <Link href={href} className={cx(cls, "hover:border-border-strong")}>
-      {body}
-    </Link>
+    <div className="relative">
+      <Link href={href} className={cx(cls, "hover:border-border-strong max-md:pr-14")}>
+        {body}
+        <LinkPending className="absolute top-3 left-3 size-4 text-accent max-md:hidden" />
+      </Link>
+      <EventMenu event={e} slug={e.slug ?? null} canManage={canManage} className="absolute top-1/2 right-2 -translate-y-1/2 md:top-3 md:right-3 md:translate-y-0" />
+    </div>
   );
 }
 

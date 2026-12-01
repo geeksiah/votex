@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Familjen_Grotesk } from "next/font/google";
+import { NavigationProgress } from "@/components/motion/navigation-progress";
 import "./globals.css";
 
 // latin-ext carries the currency block (₵ ₦ ₹ …); weights limited to 400/500/600 per the type rules.
@@ -28,7 +29,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={familjen.variable}>
-      <body>{children}</body>
+      <body>
+        <NavigationProgress />
+        {children}
+      </body>
     </html>
   );
 }

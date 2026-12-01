@@ -112,6 +112,62 @@ const paths = {
       strokeLinejoin="round"
     />
   ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="12" height="12" rx="2" strokeWidth="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" strokeWidth="2" />
+    </>
+  ),
+  external: <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+  qr: (
+    <>
+      <rect x="4" y="4" width="6" height="6" rx="1" strokeWidth="2" />
+      <rect x="14" y="4" width="6" height="6" rx="1" strokeWidth="2" />
+      <rect x="4" y="14" width="6" height="6" rx="1" strokeWidth="2" />
+      <path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="3" y="6" width="18" height="13" rx="2" strokeWidth="2" />
+      <path d="M3 10h18M7 15h3" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="7" y="3" width="10" height="18" rx="2" strokeWidth="2" />
+      <path d="M11 17.5h2" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+  refresh: <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" strokeWidth="2" />
+    </>
+  ),
+  pause: <path d="M9 5v14M15 5v14" strokeWidth="2.25" strokeLinecap="round" />,
+  play: <path d="M8 5.5v13l10-6.5-10-6.5Z" strokeWidth="2" strokeLinejoin="round" />,
+  tv: (
+    <>
+      <rect x="3" y="5" width="18" height="12" rx="2" strokeWidth="2" />
+      <path d="M8 20h8" strokeWidth="2" strokeLinecap="round" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10" width="14" height="10" rx="2" strokeWidth="2" />
+      <path d="M8 10V7a4 4 0 1 1 8 0v3" strokeWidth="2" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" strokeWidth="2" />
+      <path d="m4 7 8 6 8-6" strokeWidth="2" strokeLinejoin="round" />
+    </>
+  ),
+  filter: <path d="M4 6h16M7 12h10M10 18h4" strokeWidth="2" strokeLinecap="round" />,
 } as const;
 
 export type IconName = keyof typeof paths;

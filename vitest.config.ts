@@ -7,5 +7,6 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "supabase/tests/**/*.test.ts"],
     environment: "node",
     testTimeout: 30_000,
+    hookTimeout: 120_000,
   },
 });

@@ -387,7 +387,7 @@ Contestants campaigning on WhatsApp/Instagram drive vote volume:
 
 ## 14. Phases & approval gates
 
-Each phase ends with client sign-off **in Figma**. No build work starts on any screen until it is confirmed.
+Until 23 Nov 2026 each phase ended with client sign-off in Figma. **From 23 Nov 2026 the client removed the approval gates:** the team owns product, design, motion and interaction decisions, builds from the approved Figma screens where they exist, designs any missing screen to the same system, and hands over a complete product for testing.
 
 | Phase | Output | Gate |
 |---|---|---|

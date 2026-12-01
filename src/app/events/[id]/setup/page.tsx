@@ -21,7 +21,7 @@ export default async function DraftSetupPage({ params }: { params: Promise<{ id:
     supabase
       .from("events")
       .select(
-        "id, type, status, name, slug, opens_at, closes_at, venue, cover_path, accent, show_live_results, hide_results_last_hours, max_votes_per_phone, voter_sign_in, allow_blank_choice, nominators, nomination_fee_minor, allow_self_nomination, price_minor, quick_picks, default_pick, setup_step",
+        "id, type, status, name, slug, opens_at, closes_at, venue, cover_path, accent, show_live_results, hide_results_last_hours, max_votes_per_phone, voter_sign_in, allow_blank_choice, poll_limit, poll_period, nominators, nomination_fee_minor, allow_self_nomination, price_minor, quick_picks, default_pick, setup_step",
       )
       .eq("id", id)
       .eq("tenant_id", organiser.id)
@@ -74,6 +74,9 @@ export default async function DraftSetupPage({ params }: { params: Promise<{ id:
         : [],
     // Finished wizards are not drafts; an unfinished one reopens where it stopped.
     step: e.setup_step ?? 1,
+    free: e.type === "free_poll",
+    pollLimit: e.poll_limit ?? 1,
+    pollPeriod: e.poll_period === "day" ? "day" : "event",
   };
   return <Wizard organiser={organiser} siteHost={siteHost()} draft={draft} />;
 }

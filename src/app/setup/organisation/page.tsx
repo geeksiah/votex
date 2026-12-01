@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { acceptMyInvites } from "@/lib/invites";
 import { requireUser } from "@/lib/organiser";
 import { OrganisationForm } from "./organisation-form";
 
@@ -14,5 +15,7 @@ export default async function OrganisationPage() {
     .eq("user_id", user.id);
   // Already belongs to an organiser: step 1 is done.
   if (count) redirect("/setup/brand");
+  // Invited to a team: join it instead of making a new organiser.
+  if ((await acceptMyInvites(supabase)) > 0) redirect("/events");
   return <OrganisationForm />;
 }

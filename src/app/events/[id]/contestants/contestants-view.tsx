@@ -25,6 +25,8 @@ export type ContestantItem = {
   visible: boolean;
   categoryIds: string[];
   phone: string | null;
+  email?: string | null;
+  subtitle?: string | null;
   votes: number;
 };
 
@@ -189,6 +191,9 @@ export function ContestantsView({
             <Button size="md" variant="secondary" onClick={() => setSelectMode(true)} className="lg:hidden">
               Select
             </Button>
+            <ButtonLink href={`/events/${event.id}/contestants/portal`} size="md" variant="quiet" className="max-lg:hidden">
+              Contestant portal
+            </ButtonLink>
             <ButtonLink href={`/events/${event.id}/contestants/import`} size="md" variant="secondary" className="max-lg:hidden">
               Import CSV
             </ButtonLink>
@@ -374,7 +379,7 @@ export function ContestantsView({
                   onClick={() => (selecting ? toggle(c.id) : canEdit && setEditing(c))}
                   className={cx("-mx-5 flex h-[76px] items-center gap-3.5 border-b border-border px-5 text-left select-none", on && "bg-subtle")}
                 >
-                  {selecting ? <SelectDot on={on} /> : c.photoUrl ? avatar(c, "size-12") : <span aria-hidden className="size-12 shrink-0 rounded-full bg-subtle" />}
+                  {selecting ? <SelectDot on={on} /> : avatar(c, "size-12")}
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate vx-body-md-strong text-fg">{c.name}</span>
                     <span className="truncate vx-caption text-muted">

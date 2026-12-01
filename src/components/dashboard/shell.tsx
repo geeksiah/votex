@@ -11,10 +11,9 @@ type NavKey = "events" | "finance" | "team" | "settings";
 
 const NAV: { key: NavKey; label: string; icon: IconName; href?: string }[] = [
   { key: "events", label: "Events", icon: "calendar", href: "/events" },
-  // Finance, Team and Settings are built in later steps; until then they show but do not open.
-  { key: "finance", label: "Finance", icon: "wallet" },
-  { key: "team", label: "Team", icon: "users" },
-  { key: "settings", label: "Settings", icon: "settings" },
+  { key: "finance", label: "Finance", icon: "wallet", href: "/finance" },
+  { key: "team", label: "Team", icon: "users", href: "/team" },
+  { key: "settings", label: "Settings", icon: "settings", href: "/settings" },
 ];
 
 type ShellProps = {
@@ -63,8 +62,18 @@ export function DashboardShell({ organisation, person, active, children }: Shell
       <header className="sticky top-0 z-20 flex h-16 items-center gap-2.5 border-b border-border bg-bg px-5 lg:hidden">
         <OrgMark name={organisation} size={32} />
         <span className="flex-1 truncate vx-body-md-strong text-fg">{organisation}</span>
-        <TopBarPerson person={{ name: null, ...person }} />
+        <TopBarPerson person={{ name: null, ...person }} nav={NAV.map((n) => ({ label: n.label, href: n.href!, icon: n.icon, active: n.key === active }))} />
       </header>
+
+      {/* Tablet: the main sections as tabs under the top bar */}
+      <nav aria-label="Main" className="sticky top-16 z-10 hidden gap-6 border-b border-border bg-bg px-6 md:flex lg:hidden">
+        {NAV.map((n) => (
+          <Link key={n.key} href={n.href!} aria-current={n.key === active ? "page" : undefined} className={cx("flex flex-col gap-2.5 pt-3 transition-colors", n.key === active ? "vx-body-md-strong text-fg" : "vx-body-md-medium text-muted hover:text-fg")}>
+            {n.label}
+            <span className={cx("h-0.5 w-full rounded-full", n.key === active ? "bg-fg" : "bg-transparent")} />
+          </Link>
+        ))}
+      </nav>
 
       <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>

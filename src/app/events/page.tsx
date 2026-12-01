@@ -12,9 +12,14 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const { status } = await searchParams;
   const { data } = await supabase
     .from("events")
-    .select("id, name, type, status, opens_at, closes_at, cover_path, logo_path, accent, setup_step")
+    .select("id, name, slug, type, status, opens_at, closes_at, cover_path, logo_path, accent, setup_step")
     .eq("tenant_id", organiser.id)
     .order("created_at", { ascending: false });
+
+  const ids = (data ?? []).filter((e) => e.status !== "draft").map((e) => e.id);
+  const { data: totals } = ids.length ? await supabase.from("vote_totals").select("event_id, votes").in("event_id", ids) : { data: [] as { event_id: string; votes: number }[] };
+  const votesBy = new Map<string, number>();
+  for (const t of totals ?? []) votesBy.set(t.event_id, (votesBy.get(t.event_id) ?? 0) + Number(t.votes));
 
   const env = supabaseEnv();
   const img = (bucket: string, path: string | null) => (path && env ? storageUrl(bucket, path, env.url) : null);
@@ -29,6 +34,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     coverUrl: img("event-covers", e.cover_path),
     logoUrl: img("event-logos", e.logo_path) ?? organiser.logoUrl,
     setupStep: e.setup_step,
+    votes: votesBy.get(e.id) ?? 0,
+    slug: e.slug,
   }));
 
   return (

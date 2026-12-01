@@ -26,13 +26,16 @@ beforeAll(async () => {
 
   await as(db, KOFI, async () => {
     await one(`insert into public.tenant_members (tenant_id, user_id, role) values ($1, $2, 'viewer'), ($1, $3, 'admin')`, [akoma, YAW, ABENA]);
+  });
+  // Seeded as the database owner: through the API every new event starts as a draft.
+  {
     await one(
       `insert into public.events (tenant_id, type, status, name, slug, price_minor) values
         ($1, 'paid_voting', 'live', 'Miss Ashanti 2026', 'miss-ashanti-2026', 100),
         ($1, 'paid_voting', 'draft', 'Ghana Gospel Awards', 'ghana-gospel-awards', 200)`,
       [akoma],
     );
-  });
+  }
   await as(db, ESI, async () => {
     await one(`insert into public.events (tenant_id, type, status, name, slug) values ($1, 'election', 'draft', 'SRC Elections 2026', 'src-2026')`, [campus]);
   });

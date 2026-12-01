@@ -11,7 +11,7 @@ type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean 
 export function buttonClass({ variant = "primary", size = "lg", block = false }: StyleProps = {}) {
   return cx(
     "inline-flex items-center justify-center gap-2 rounded-md whitespace-nowrap select-none",
-    "transition-opacity duration-150 ease-out",
+    "vx-press",
     "disabled:opacity-40 aria-disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:pointer-events-none",
     size === "lg" ? "h-14 px-6 vx-body-lg-strong" : "h-11 px-4 vx-body-md-strong",
     variant === "primary" && "bg-primary text-on-primary hover:opacity-90",

@@ -46,10 +46,117 @@
   }
 }
 
+@keyframes vx-appear {
+  to {
+    opacity: 1;
+  }
+}
 @keyframes vx-fade-in {
   to {
     opacity: 0.4;
   }
+}
+
+/* Motion system. One curve for things arriving (out), one for leaving (in); short on phones.
+   Sheets slide up, dialogs settle in, pages rise a few pixels, live dots breathe, skeletons shimmer. */
+:root {
+  --vx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --vx-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --vx-dur-fast: 120ms;
+  --vx-dur: 220ms;
+  --vx-dur-slow: 360ms;
+}
+@keyframes vx-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vx-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes vx-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes vx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes vx-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes vx-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes vx-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes vx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@utility vx-anim-overlay {
+  animation: vx-overlay-in var(--vx-dur) var(--vx-ease-out) both;
+}
+@utility vx-anim-sheet {
+  animation: vx-sheet-up var(--vx-dur-slow) var(--vx-ease-out) both;
+}
+@utility vx-anim-dialog {
+  animation: vx-dialog-in var(--vx-dur) var(--vx-ease-out) both;
+}
+@utility vx-anim-rise {
+  animation: vx-rise var(--vx-dur-slow) var(--vx-ease-out) both;
+}
+@utility vx-anim-pop {
+  animation: vx-pop 480ms var(--vx-ease-out) both;
+}
+@utility vx-anim-pulse {
+  animation: vx-pulse 1.8s ease-in-out infinite;
+}
+@utility vx-press {
+  transition:
+    transform var(--vx-dur-fast) var(--vx-ease-out),
+    background-color var(--vx-dur-fast) linear,
+    border-color var(--vx-dur-fast) linear,
+    opacity var(--vx-dur-fast) linear;
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.98);
+  }
+}
+@utility vx-skeleton {
+  background: linear-gradient(90deg, var(--vx-color-subtle) 25%, var(--vx-color-border) 50%, var(--vx-color-subtle) 75%);
+  background-size: 200% 100%;
+  animation: vx-shimmer 1.4s linear infinite;
+  border-radius: var(--vx-radius-sm);
 }
 
 @layer base {
@@ -88,4 +195,13 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+@keyframes vx-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@utility vx-anim-panel {
+  animation: vx-panel-in var(--vx-dur-slow) var(--vx-ease-out) both;
 }

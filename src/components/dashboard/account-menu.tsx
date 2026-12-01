@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { cx } from "@/lib/cx";
 
 // Shell · Account and sign out (approved 23 Nov 2026). Sign out lives on the person, never in the main menu.
@@ -91,7 +92,7 @@ export function SidebarPerson({ person }: { person: Person }) {
 }
 
 /** Tablet and phone top bar: the avatar. Tablet opens the menu below; phone opens a sheet. */
-export function TopBarPerson({ person }: { person: Person }) {
+export function TopBarPerson({ person, nav = [] }: { person: Person; nav?: { label: string; href: string; icon: IconName; active?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   return (
@@ -125,7 +126,17 @@ export function TopBarPerson({ person }: { person: Person }) {
                   <Icon name="close" />
                 </button>
               </div>
-              <SignOut className="mt-6">
+              {nav.length ? (
+                <nav aria-label="Main" className="-mx-3 mt-5 flex flex-col">
+                  {nav.map((n) => (
+                    <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={n.active ? "page" : undefined} className={cx("vx-press flex h-12 items-center gap-3 rounded-sm px-3 vx-body-lg-medium text-fg hover:bg-subtle", n.active && "bg-subtle")}>
+                      <Icon name={n.icon} size={20} className="text-muted" />
+                      {n.label}
+                    </Link>
+                  ))}
+                </nav>
+              ) : null}
+              <SignOut className="mt-4">
                 <Button type="submit" variant="secondary" block>
                   <Icon name="sign-out" size={20} />
                   Sign out

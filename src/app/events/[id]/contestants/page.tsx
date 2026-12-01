@@ -13,19 +13,23 @@ export default async function ContestantsPage({ params, searchParams }: { params
   const { category, added } = await searchParams;
   const { supabase, user, role, organiser, event } = await requireEvent(id, `/events/${id}/contestants`);
   const canEdit = role === "owner" || role === "admin";
-  const [{ data: people }, { data: cats }, { data: contacts }] = await Promise.all([
+  const [{ data: people }, { data: cats }, { data: contacts }, { data: totals }] = await Promise.all([
     supabase
       .from("contestants")
-      .select("id, name, code, photo_path, visible, category_entries(category_id)")
+      .select("id, name, code, subtitle, photo_path, visible, category_entries(category_id)")
       .eq("event_id", id)
       .is("deleted_at", null)
       .order("code"),
     supabase.from("categories").select("id, name").eq("event_id", id).is("deleted_at", null).order("position").order("created_at"),
-    canEdit ? supabase.from("contestant_contacts").select("contestant_id, phone") : Promise.resolve({ data: [] as { contestant_id: string; phone: string | null }[] }),
+    canEdit ? supabase.from("contestant_contacts").select("contestant_id, phone, email") : Promise.resolve({ data: [] as { contestant_id: string; phone: string | null; email: string | null }[] }),
+    supabase.from("vote_totals").select("contestant_id, votes").eq("event_id", id),
   ]);
+  const votesBy = new Map<string, number>();
+  for (const t of totals ?? []) votesBy.set(t.contestant_id, (votesBy.get(t.contestant_id) ?? 0) + Number(t.votes));
 
   const env = supabaseEnv();
   const phones = new Map((contacts ?? []).map((c) => [c.contestant_id, c.phone]));
+  const emails = new Map((contacts ?? []).map((c) => [c.contestant_id, c.email]));
   const items: ContestantItem[] = (people ?? []).map((p) => ({
     id: p.id,
     name: p.name,
@@ -34,8 +38,9 @@ export default async function ContestantsPage({ params, searchParams }: { params
     visible: p.visible,
     categoryIds: (p.category_entries as unknown as { category_id: string }[]).map((e) => e.category_id),
     phone: phones.get(p.id) ?? null,
-    // Votes arrive with the vote ledger (build step 3).
-    votes: 0,
+    email: emails.get(p.id) ?? null,
+    subtitle: p.subtitle,
+    votes: votesBy.get(p.id) ?? 0,
   }));
   const categories = (cats ?? []).map((c) => ({ id: c.id, name: c.name }));
 
