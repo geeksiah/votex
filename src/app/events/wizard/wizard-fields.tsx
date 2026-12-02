@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { pickerDate, zonedToIso } from "@/lib/zoned-time";
@@ -70,34 +72,15 @@ export function SelectField({
   value,
   options,
   onChange,
+  disabled,
 }: {
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; detail?: string; disabled?: boolean }[];
   onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
-  const chosen = options.find((o) => o.value === value)?.label ?? "";
-  return (
-    <div className="relative flex h-14 items-center gap-2 rounded-md border border-border-strong bg-bg px-4 focus-within:border-focus focus-within:shadow-[inset_0_0_0_1px_var(--vx-color-focus)]">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="vx-caption text-muted">{label}</span>
-        <span className="truncate vx-body-md-strong text-fg">{chosen}</span>
-      </span>
-      <Chevron />
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+  return <Dropdown label={label} value={value} options={options} onChange={onChange} disabled={disabled} />;
 }
 
 function Chevron() {

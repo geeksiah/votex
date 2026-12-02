@@ -1,20 +1,50 @@
 import "server-only";
 
-// Transactional email through Resend's HTTP API (the same account Supabase uses for sign-in codes).
-// Without RESEND_API_KEY, development prints the message to the server log and production refuses,
-// so a missing key never looks like a sent email.
+// Transactional email. Two ways to send, whichever is set up:
+//   • Resend's HTTP API (RESEND_API_KEY), or
+//   • any SMTP server (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS), e.g. the one EventPeepo already uses.
+// Without either, development prints the message to the server log and production refuses, so a missing
+// setup never looks like a sent email. Supabase's own sign-in emails are set up in Supabase (Auth → SMTP).
 
 export type Email = { to: string; subject: string; text: string; html?: string; replyTo?: string };
 
 const FROM = () => process.env.EMAIL_FROM || "Votex <no-reply@votex.eventpeepo.com>";
 
+const smtpReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+
 export function emailReady(): boolean {
-  return Boolean(process.env.RESEND_API_KEY) || process.env.NODE_ENV === "development";
+  return Boolean(process.env.RESEND_API_KEY) || smtpReady() || process.env.NODE_ENV === "development";
+}
+
+/** Which service sends email, for the platform status list. */
+export function emailService(): string | null {
+  return process.env.RESEND_API_KEY ? "Resend" : smtpReady() ? `SMTP (${process.env.SMTP_HOST})` : null;
+}
+
+async function viaSmtp(m: Email): Promise<boolean> {
+  const nodemailer = await import("nodemailer");
+  const port = Number(process.env.SMTP_PORT || 587);
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+  try {
+    await transport.sendMail({ from: FROM(), to: m.to, subject: m.subject, text: m.text, html: m.html, replyTo: m.replyTo });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function sendEmail(m: Email): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
+    if (smtpReady()) return viaSmtp(m);
     if (process.env.NODE_ENV === "development") {
       console.info(`[email] to ${m.to}: ${m.subject}\n${m.text}`);
       return true;

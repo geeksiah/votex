@@ -51,6 +51,10 @@ export type SettingsData = {
   ussdCode?: string | null;
   ussdBase?: string;
   ussdReady?: boolean;
+  ussdAllowed?: boolean;
+  tenantId?: string;
+  coverUrl?: string | null;
+  logoUrl?: string | null;
   canEdit: boolean;
   canDelete: boolean;
 };
@@ -126,6 +130,7 @@ export function SettingsView({ data }: { data: SettingsData }) {
 
   const sections = [
     { id: "details", label: "Details" },
+    { id: "images", label: "Images" },
     { id: "dates", label: "Dates" },
     ...(paid ? [{ id: "price", label: "Price" }] : []),
     ...(voting || data.type === "election" ? [{ id: "results", label: "Results" }] : []),
@@ -164,6 +169,7 @@ export function SettingsView({ data }: { data: SettingsData }) {
           ) : null}
 
           <DetailsCard {...common} />
+          <ImagesCard data={data} />
           <DatesCard {...common} />
           {paid ? <PriceCard {...common} /> : null}
           {data.type === "free_poll" ? <FreeVotesCard {...common} /> : null}
@@ -863,6 +869,87 @@ function FlagToggle({ data }: { data: SettingsData }) {
   );
 }
 
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+/** Cover photo and logo: shown on the event page, links, share cards and beside the event's name. Saved straight away. */
+function ImagesCard({ data }: { data: SettingsData }) {
+  const router = useRouter();
+  const [urls, setUrls] = useState({ cover: data.coverUrl ?? null, logo: data.logoUrl ?? null });
+  const [busy, setBusy] = useState<null | "cover" | "logo">(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(kind: "cover" | "logo", f: File | undefined) {
+    if (!f) return;
+    setError(null);
+    if (!IMAGE_TYPES.includes(f.type)) return setError("Choose a PNG, JPG or WebP image");
+    const limit = kind === "cover" ? 5 : 2;
+    if (f.size > limit * 1024 * 1024) return setError(`Choose an image under ${limit} MB`);
+    setBusy(kind);
+    const { createClient } = await import("@/lib/supabase/client");
+    const supabase = createClient();
+    if (!supabase) return (setBusy(null), setError("Sign in again"));
+    const ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
+    const bucket = kind === "cover" ? "event-covers" : "event-logos";
+    const path = `${data.tenantId}/${data.id}/${kind}-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from(bucket).upload(path, f, { contentType: f.type });
+    const saved = up.error ? up : await supabase.from("events").update(kind === "cover" ? { cover_path: path } : { logo_path: path }).eq("id", data.id);
+    setBusy(null);
+    if (saved.error) return setError("Not saved. Try again.");
+    setUrls((u) => ({ ...u, [kind]: URL.createObjectURL(f) }));
+    router.refresh();
+  }
+
+  async function remove(kind: "cover" | "logo") {
+    setBusy(kind);
+    const { createClient } = await import("@/lib/supabase/client");
+    const sb = createClient();
+    if (!sb) return (setBusy(null), setError("Sign in again"));
+    const { error: e } = await sb.from("events").update(kind === "cover" ? { cover_path: null } : { logo_path: null }).eq("id", data.id);
+    setBusy(null);
+    if (e) return setError("Not saved. Try again.");
+    setUrls((u) => ({ ...u, [kind]: null }));
+    router.refresh();
+  }
+
+  const row = (kind: "cover" | "logo", title: string, line: string) => (
+    <div className="flex items-center gap-4 border-b border-border py-4 last:border-0">
+      {urls[kind] ? (
+        // eslint-disable-next-line @next/next/no-img-element -- upload preview
+        <img src={urls[kind]!} alt="" className={cx("shrink-0 bg-subtle object-cover", kind === "cover" ? "h-16 w-28 rounded-sm" : "size-16 rounded-md")} />
+      ) : (
+        <span aria-hidden className={cx("grid shrink-0 place-items-center bg-subtle text-faint", kind === "cover" ? "h-16 w-28 rounded-sm" : "size-16 rounded-md")}>
+          <Icon name="image" size={22} />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="vx-body-md-strong text-fg">{title}</span>
+        <span className="vx-caption text-muted">{line}</span>
+      </span>
+      {data.canEdit ? (
+        <span className="flex shrink-0 items-center gap-1">
+          {urls[kind] ? (
+            <button type="button" disabled={!!busy} onClick={() => remove(kind)} className="vx-press rounded-sm px-2 py-2 vx-body-md-medium text-muted hover:bg-subtle hover:text-fg">
+              Remove
+            </button>
+          ) : null}
+          <label className={cx("vx-press cursor-pointer rounded-sm px-2 py-2 vx-body-md-strong text-fg hover:bg-subtle", busy && "pointer-events-none opacity-60")}>
+            {busy === kind ? "Uploading…" : urls[kind] ? "Change" : "Upload"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(kind, e.target.files?.[0] ?? undefined)} />
+          </label>
+        </span>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <Card id="images" title="Images" note="Shown on the event page, in links people share and beside the event's name.">
+      {row("cover", "Cover photo", "Wide image, at least 1600 × 900. Under 5 MB.")}
+      {row("logo", "Logo", "Square image, at least 400 × 400. Under 2 MB. Without one, the cover is used.")}
+      {error ? <p className="pt-2 vx-caption text-danger-fg">{error}</p> : null}
+    </Card>
+  );
+}
+
 /** USSD voting: on/off straight away, and the dial code once the event is published. */
 function UssdCard({ data }: { data: SettingsData }) {
   const [on, setOn] = useState(data.ussdEnabled ?? false);
@@ -876,8 +963,9 @@ function UssdCard({ data }: { data: SettingsData }) {
         label="Take votes by USSD"
         note="Same price and limits as the web. Mobile money only (MTN, Telecel, AT)."
         checked={on}
+        fixed={!data.ussdAllowed && !on}
         onChange={
-          data.canEdit && !busy
+          data.canEdit && !busy && (data.ussdAllowed || on)
             ? (v) => {
                 setOn(v);
                 setError(null);
@@ -893,7 +981,13 @@ function UssdCard({ data }: { data: SettingsData }) {
         }
       />
       {error ? <p className="vx-caption text-danger-fg">{error}</p> : null}
-      {on ? (
+      {!data.ussdAllowed ? (
+        <div className="mt-3 flex items-start gap-3 rounded-md bg-subtle p-4">
+          <Icon name="lock" size={20} className="mt-px shrink-0 text-muted" />
+          <p className="vx-body-md text-fg">USSD is not on for your organisation yet. Ask Votex to switch it on, then turn it on here.</p>
+        </div>
+      ) : null}
+      {on && data.ussdAllowed ? (
         <div className="mt-3 flex items-start gap-3 rounded-md bg-subtle p-4 md:bg-subtle">
           <Icon name="phone" size={20} className="mt-px shrink-0 text-muted" />
           <div className="flex min-w-0 flex-col gap-1">

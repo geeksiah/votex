@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BrowserLayout, CategoryList, CodeBar, ContestantGrid } from "@/components/public/event-browser";
+import { BrowserLayout, CategoryList, CodeBar, ContestantGrid, EventHero } from "@/components/public/event-browser";
 import { Notice } from "@/components/public/notice";
 import { ElectionStart } from "@/components/public/election-start";
 import { NominatePage, NominationsTeaser } from "@/components/public/nominate-page";
@@ -34,6 +34,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <PublicHeader event={event} />
+      <EventHero event={event} />
       <BrowserLayout sidebar={<CategoryList event={event} categories={categories} selectedId={first?.id} compact />}>
         {block ? <Notice title={block.title} line={block.line} className="mb-6" /> : null}
         <NominationsTeaser event={event} />

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { SelectField } from "@/app/events/wizard/wizard-fields";
+import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
@@ -64,6 +65,9 @@ export function OfflineView({ event, entries, options, approvers, canManage, ope
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<OfflineEntry | null>(() => entries.find((e) => e.id === openId) ?? null);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [oq, setOq] = useState("");
+  const [of, setOf] = useState<"all" | "pending" | "approved" | "rejected">("all");
+  const shownEntries = entries.filter((e) => (of === "all" || e.status === of) && (!oq.trim() || `${e.contestant} ${e.code} ${e.by}`.toLowerCase().includes(oq.trim().toLowerCase())));
   const approved = entries.filter((e) => e.status === "approved");
   const totalVotes = approved.reduce((s, e) => s + e.votes, 0);
   const totalMoney = approved.reduce((s, e) => s + e.amountMinor, 0);
@@ -146,6 +150,24 @@ export function OfflineView({ event, entries, options, approvers, canManage, ope
           </div>
         ) : (
           <>
+            <div className="flex flex-col gap-2 p-2 md:flex-row md:items-center">
+              <SearchField value={oq} onValueChange={setOq} label="Search contestant, code or who entered it" className="md:h-11 md:w-[320px]" />
+              <div role="radiogroup" aria-label="Filter entries" className="flex gap-2 overflow-x-auto [scrollbar-width:none] md:ml-auto">
+                {(["all", "pending", "approved", "rejected"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={of === k}
+                    onClick={() => setOf(k)}
+                    className={cx("vx-press shrink-0 rounded-sm px-3.5 py-2 vx-body-md-medium", of === k ? "bg-primary text-on-primary" : "border border-border-strong text-fg hover:bg-subtle")}
+                  >
+                    {{ all: "All", pending: "Waiting", approved: "Approved", rejected: "Rejected" }[k]} {k === "all" ? entries.length : entries.filter((e) => e.status === k).length}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {shownEntries.length === 0 ? <p className="px-3 py-10 text-center vx-body-md text-muted">No entries match.</p> : null}
             <table className="hidden w-full border-collapse text-left md:table">
               <thead>
                 <tr className="border-b border-border">
@@ -157,7 +179,7 @@ export function OfflineView({ event, entries, options, approvers, canManage, ope
                 </tr>
               </thead>
               <tbody>
-                {entries.map((e) => (
+                {shownEntries.map((e) => (
                   <tr key={e.id} onClick={() => setOpen(e)} className="cursor-pointer border-b border-border last:border-0 hover:bg-subtle/60">
                     <td className="px-3 py-3.5 vx-body-md-strong text-fg">{e.date}</td>
                     <td className="px-3 py-3.5">
@@ -176,7 +198,7 @@ export function OfflineView({ event, entries, options, approvers, canManage, ope
               </tbody>
             </table>
             <ul className="flex flex-col md:hidden">
-              {entries.map((e) => (
+              {shownEntries.map((e) => (
                 <li key={e.id} className="border-b border-border last:border-0">
                   <button type="button" onClick={() => setOpen(e)} className="flex w-full flex-col gap-1.5 px-3 py-3.5 text-left">
                     <span className="flex items-center gap-3">

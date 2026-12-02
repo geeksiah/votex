@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Photo } from "@/components/public/event-browser";
@@ -603,24 +604,7 @@ function EmbedCard({ site, slug, published, categories, allLabel }: { site: stri
     <Card title="Embed on your website" line="Voters vote on your site. Payment stays secure.">
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-8">
         <div className="flex flex-col gap-5">
-          <label className="flex flex-col gap-1.5">
-            <span className="vx-body-md-medium text-fg">Show</span>
-            <span className="relative flex">
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="h-[52px] w-full appearance-none rounded-md border border-border-strong bg-bg pr-11 pl-4 vx-body-lg text-fg outline-none focus-visible:border-2 focus-visible:border-focus"
-              >
-                <option value="">{allLabel}</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron-right" size={20} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-muted" />
-            </span>
-          </label>
+          <Dropdown label="Show" value={category} onChange={setCategory} options={[{ value: "", label: allLabel }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
 
           <div className="flex flex-col gap-1.5">
             <span id="embed-theme" className="vx-body-md-medium text-fg">

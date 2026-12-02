@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { EventShell } from "@/components/dashboard/event-shell";
 import { requireEvent, roleLabel } from "@/lib/organiser";
+import { storageUrl } from "@/lib/event-metadata";
+import { supabaseEnv } from "@/lib/supabase/env";
 import { countryZone } from "@/lib/zoned-time";
 import { siteHost } from "../../wizard/site-host";
 import { ussdBaseCode } from "@/lib/ussd-server";
@@ -27,6 +29,8 @@ type Row = {
   setup_step: number | null;
   ussd_enabled: boolean;
   ussd_code: string | null;
+  cover_path: string | null;
+  logo_path: string | null;
 };
 
 export default async function EventSettingsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -34,12 +38,13 @@ export default async function EventSettingsPage({ params }: { params: Promise<{ 
   const { supabase, user, role, organiser, event } = await requireEvent(id, `/events/${id}/settings`);
   const { data: e } = await supabase
     .from("events")
-    .select("slug, description, opens_at, closes_at, price_minor, quick_picks, default_pick, show_live_results, hide_results_last_hours, max_votes_per_phone, poll_limit, poll_period, flag_unusual, published_at, setup_step, ussd_enabled, ussd_code")
+    .select("slug, description, opens_at, closes_at, price_minor, quick_picks, default_pick, show_live_results, hide_results_last_hours, max_votes_per_phone, poll_limit, poll_period, flag_unusual, published_at, setup_step, ussd_enabled, ussd_code, cover_path, logo_path")
     .eq("id", id)
     .single<Row>();
   if (!e) throw new Error("Event not found");
 
   const zone = countryZone(organiser.country);
+  const env = supabaseEnv();
   const data: SettingsData = {
     id,
     type: event.type,
@@ -65,9 +70,13 @@ export default async function EventSettingsPage({ params }: { params: Promise<{ 
     flagUnusual: e.flag_unusual,
     pollPeriod: e.poll_period === "day" ? "day" : "event",
     ussdEnabled: e.ussd_enabled,
+    tenantId: organiser.id,
+    coverUrl: e.cover_path && env ? storageUrl("event-covers", e.cover_path, env.url) : null,
+    logoUrl: e.logo_path && env ? storageUrl("event-logos", e.logo_path, env.url) : null,
     ussdCode: e.ussd_code,
     ussdBase: await ussdBaseCode(),
     ussdReady: (process.env.USSD_CALLBACK_SECRET ?? "").length >= 16,
+    ussdAllowed: Boolean((await supabase.from("tenants").select("ussd_allowed").eq("id", organiser.id).maybeSingle<{ ussd_allowed: boolean }>()).data?.ussd_allowed),
     canEdit: role === "owner" || role === "admin",
     canDelete: role === "owner" && event.status === "draft",
   };

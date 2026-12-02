@@ -71,7 +71,7 @@ export function CategoryList({
           </p>
         </div>
       )}
-      {categories.length > 6 ? (
+      {categories.length > 1 ? (
         <div className={cx("sticky z-10 bg-bg pb-3", compact ? "top-0" : "top-[72px] -mx-5 px-5 pt-1")}>
           <SearchField value={q} onValueChange={setQ} label="Search categories" className={compact ? "h-11" : undefined} />
         </div>
@@ -145,7 +145,7 @@ export function ContestantGrid({
           <h1 className="vx-heading-xl text-fg">{category.name}</h1>
           <p className="vx-body-md text-muted">{priceLine(event, category)}</p>
         </div>
-        {contestants.length > 4 ? <SearchField value={q} onValueChange={setQ} label="Search name or code" className="lg:h-11 lg:w-[260px]" /> : null}
+        {contestants.length > 1 ? <SearchField value={q} onValueChange={setQ} label="Search name or code" className="lg:h-11 lg:w-[260px]" /> : null}
       </div>
       {list.length === 0 ? (
         <div className="flex flex-col items-center gap-1 py-12 text-center">
@@ -201,6 +201,24 @@ export function BrowserLayout({ sidebar, children, overlay }: { sidebar: ReactNo
       <aside className="sticky top-[72px] hidden h-[calc(100dvh-72px)] w-[280px] shrink-0 overflow-y-auto border-r border-border px-2.5 pt-7 pb-10 lg:block">{sidebar}</aside>
       <main className="min-w-0 flex-1 px-5 pt-6 pb-32 md:px-8 md:pt-8 lg:px-10 lg:pb-16">{children}</main>
       {overlay}
+    </div>
+  );
+}
+
+/** The event's cover photo at the top of its page, with the name over it. Nothing when there is no cover. */
+export function EventHero({ event }: { event: PublicEvent }) {
+  if (!event.coverUrl) return null;
+  return (
+    <div className="mx-auto w-full max-w-[1280px] md:px-8 md:pt-6">
+      <div className="relative overflow-hidden bg-subtle md:rounded-lg">
+        {/* eslint-disable-next-line @next/next/no-img-element -- organiser upload from Storage */}
+        <img src={event.coverUrl} alt="" className="aspect-[16/9] w-full object-cover md:aspect-[21/8]" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-5 md:p-8">
+          <p className="text-[24px] leading-[1.15] font-semibold tracking-[-0.015em] text-white md:text-[36px]">{event.name}</p>
+          {event.description ? <p className="line-clamp-2 max-w-[640px] vx-body-md text-white/85 md:vx-body-lg">{event.description}</p> : null}
+        </div>
+      </div>
     </div>
   );
 }

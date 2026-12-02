@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -115,24 +116,13 @@ export function PayoutForm({
             ) : null}
             <ChoiceCard name="kind" value="bank" checked={kind === "bank"} onChange={() => { setKind("bank"); setBank(""); }} label="Bank account" detail="Any bank in Ghana" />
           </div>
-          <label className="flex flex-col gap-2">
-            <span className="vx-body-md-medium text-fg">{kind === "momo" ? "Network" : "Bank"}</span>
-            <span className="relative">
-              <select
-                value={bank}
-                onChange={(e) => setBank(e.target.value)}
-                className="h-14 w-full appearance-none rounded-md border border-border-strong bg-bg px-4 pr-12 vx-body-lg text-fg outline-none focus:border-2 focus:border-focus"
-              >
-                <option value="">{kind === "momo" ? "Choose a network" : "Choose a bank"}</option>
-                {list.map((b) => (
-                  <option key={b.code} value={b.code}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevron-right" size={20} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-muted" />
-            </span>
-          </label>
+          <Dropdown
+            label={kind === "momo" ? "Network" : "Bank"}
+            value={bank}
+            onChange={setBank}
+            placeholder={kind === "momo" ? "Choose a network" : "Choose a bank"}
+            options={list.map((b) => ({ value: b.code, label: b.name }))}
+          />
           <TextField
             label={kind === "momo" ? "Mobile money number" : "Account number"}
             inputMode="numeric"

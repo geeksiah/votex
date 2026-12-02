@@ -33,7 +33,7 @@ beforeAll(async () => {
   db = await freshDb();
   await addUser(db, KOFI, "kofi@akomaevents.com");
   tenant = await as(db, KOFI, async () => (await q<{ id: string }>(`select public.create_tenant('Akoma Events') as id`))[0]!.id);
-  await q(`update public.tenants set payout_subaccount = 'ACCT_test123' where id = $1`, [tenant]);
+  await q(`update public.tenants set payout_subaccount = 'ACCT_test123', ussd_allowed = true where id = $1`, [tenant]);
   eventId = await newEvent("ama");
   await as(db, KOFI, async () => {
     cat = (await q<{ id: string }>(`insert into public.categories (event_id, tenant_id, name) values ($1, $2, 'Best Song') returning id`, [eventId, tenant]))[0]!.id;
@@ -43,6 +43,14 @@ beforeAll(async () => {
 });
 
 describe("ussd", () => {
+  it("organisers need Votex to allow USSD first", async () => {
+    await q(`update public.tenants set ussd_allowed = false where id = $1`, [tenant]);
+    await expect(as(db, KOFI, () => q(`update public.events set ussd_enabled = false where id = $1`, [eventId]))).resolves.toBeDefined();
+    await expect(as(db, KOFI, () => q(`update public.events set ussd_enabled = true where id = $1`, [eventId]))).rejects.toThrow(/Ask Votex/);
+    await q(`update public.tenants set ussd_allowed = true where id = $1`, [tenant]);
+    await as(db, KOFI, () => q(`update public.events set ussd_enabled = true where id = $1`, [eventId]));
+  });
+
   it("a draft has no code; publishing gives one; switching USSD off takes it away", async () => {
     expect(await code()).toBeNull();
     await as(db, KOFI, () => q(`select public.change_event_status($1, 'live')`, [eventId]));

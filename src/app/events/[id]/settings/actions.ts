@@ -148,6 +148,7 @@ export async function setUssd(eventId: string, on: boolean): Promise<ActionResul
   if (!e) return { error: "Event not found" };
   if (e.type !== "paid_voting") return { error: "USSD is for paid voting" };
   const { data, error } = await supabase.from("events").update({ ussd_enabled: on }).eq("id", eventId).select("ussd_code");
+  if (error?.message.includes("Ask Votex")) return { error: error.message };
   if (error || !data?.length) return { error: "Only owners and admins can change settings" };
   await supabase.rpc("log_activity", { p_tenant: e.tenant_id, p_action: "event.settings_changed", p_target_type: "event", p_target_id: eventId, p_data: { event_id: eventId, field: "ussd_enabled", to: on } });
   revalidatePath(`/events/${eventId}`, "layout");

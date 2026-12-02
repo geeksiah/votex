@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Photo } from "@/components/public/event-browser";
-import { Icon } from "@/components/ui/icon";
 import { SearchField } from "@/components/ui/search-field";
+import { Dropdown } from "@/components/ui/dropdown";
 import { cx } from "@/lib/cx";
 import type { PublicCategory, ResultRow } from "@/lib/public-event";
 
@@ -58,21 +58,13 @@ export function CategoryPicker({ slug, categories, selectedId, className }: { sl
   const router = useRouter();
   if (categories.length < 2) return null;
   return (
-    <label className={cx("relative flex flex-col rounded-md border border-border-strong px-4 py-2.5 focus-within:border-2 focus-within:border-focus", className)}>
-      <span className="vx-caption text-muted">Category</span>
-      <select
-        value={selectedId}
-        onChange={(e) => router.push(`/${slug}/results?c=${e.target.value}`, { scroll: false })}
-        className="appearance-none bg-transparent pr-8 vx-body-md-strong text-fg outline-none"
-      >
-        {categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevron-right" size={20} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-muted" />
-    </label>
+    <Dropdown
+      label="Category"
+      value={selectedId}
+      onChange={(v) => router.push(`/${slug}/results?c=${v}`, { scroll: false })}
+      options={categories.map((c) => ({ value: c.id, label: c.name }))}
+      className={className}
+    />
   );
 }
 

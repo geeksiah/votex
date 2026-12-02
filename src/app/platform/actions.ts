@@ -34,6 +34,19 @@ export async function setClientSms(tenantId: string, on: boolean): Promise<{ err
   return {};
 }
 
+export async function setClientUssd(tenantId: string, on: boolean): Promise<{ error?: string }> {
+  const { db, staff } = await requireStaff("sms");
+  if (!isId(tenantId)) return { error: "Client not found" };
+  const { error, data } = await db.from("tenants").update({ ussd_allowed: on }).eq("id", tenantId).select("id");
+  if (error || !data?.length) return { error: "Not saved" };
+  // Events that already had USSD switched on get (or lose) their codes now.
+  if (on) await db.from("events").update({ ussd_enabled: true }).eq("tenant_id", tenantId).eq("ussd_enabled", true);
+  else await db.from("events").update({ ussd_code: null }).eq("tenant_id", tenantId).not("ussd_code", "is", null);
+  await audit(db, staff.userId, on ? "client.ussd_on" : "client.ussd_off", tenantId, tenantId, null);
+  revalidatePath("/platform", "layout");
+  return {};
+}
+
 export async function setSuspended(tenantId: string, suspend: boolean, reason: string): Promise<{ error?: string }> {
   const { db, staff } = await requireStaff("suspend");
   if (!isId(tenantId)) return { error: "Client not found" };

@@ -117,7 +117,7 @@ export default async function VotePage(p: P) {
         <Link href={closeHref} scroll={false} aria-label="Close" tabIndex={-1} className="vx-anim-overlay absolute inset-0 hidden bg-fg/40 lg:block" />
         <section
           aria-label={`Vote for ${contestant.name}`}
-          className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[420px] lg:max-w-none lg:overflow-y-auto lg:bg-bg lg:px-6 lg:pt-2 lg:pb-6 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel"
+          className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[min(600px,46vw)] lg:max-w-none xl:w-[600px] 2xl:w-[680px] lg:overflow-y-auto lg:bg-bg lg:px-8 lg:pt-3 lg:pb-8 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel"
         >
           {flow}
         </section>

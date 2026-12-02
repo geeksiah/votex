@@ -72,7 +72,7 @@ export const getPublicEvent = cache(async (slug: string) => {
     status: (e.status === "draft" ? "scheduled" : e.status) as PublicStatus,
     preview: e.status === "draft",
     accent: e.accent,
-    logoUrl: img("event-logos", e.logo_path),
+    logoUrl: img("event-logos", e.logo_path) ?? img("event-covers", e.cover_path),
     coverUrl: img("event-covers", e.cover_path),
     description: e.description,
     currency: e.currency,

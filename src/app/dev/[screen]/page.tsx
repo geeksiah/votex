@@ -282,7 +282,7 @@ export default async function DevScreen({ params }: { params: Promise<{ screen: 
         </div>
         <div className="flex flex-1 flex-col lg:fixed lg:inset-0 lg:z-40">
           <span className="vx-anim-overlay absolute inset-0 hidden bg-fg/40 lg:block" />
-          <section className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[420px] lg:max-w-none lg:overflow-y-auto lg:bg-bg lg:px-6 lg:pt-2 lg:pb-6 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel">
+          <section className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[min(600px,46vw)] lg:max-w-none xl:w-[600px] 2xl:w-[680px] lg:overflow-y-auto lg:bg-bg lg:px-8 lg:pt-3 lg:pb-8 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel">
             <FreeVote
               slug="ama-2026"
               category={{ id: "c3", name: "Best Afrobeats Song" }}
@@ -429,7 +429,7 @@ export default async function DevScreen({ params }: { params: Promise<{ screen: 
         </div>
         <div className="flex flex-1 flex-col lg:fixed lg:inset-0 lg:z-40">
           <span className="vx-anim-overlay absolute inset-0 hidden bg-fg/40 lg:block" />
-          <section className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[420px] lg:max-w-none lg:overflow-y-auto lg:bg-bg lg:px-6 lg:pt-2 lg:pb-6 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel">
+          <section className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-5 pt-4 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[min(600px,46vw)] lg:max-w-none xl:w-[600px] 2xl:w-[680px] lg:overflow-y-auto lg:bg-bg lg:px-8 lg:pt-3 lg:pb-8 lg:shadow-[-8px_0_32px_rgb(0_0_0/0.12)] lg:vx-anim-panel">
             <VoteFlow slug="ama-2026" currency="GHS" quickPicks={[1, 5, 10, 50]} defaultPick={10} category={{ id: "c3", name: "Best Afrobeats Song", priceMinor: 100 }} contestant={{ id: "k1", name: "Kobby Asiedu", code: "AMA-001", photoUrl: "/dev-samples/cover-1.png" }} blocked={null} closeHref="#" />
           </section>
         </div>

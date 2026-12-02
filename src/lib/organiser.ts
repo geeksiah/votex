@@ -87,7 +87,7 @@ export async function requireEvent(id: string, next: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data: e } = await ctx.supabase
     .from("events")
-    .select("id, name, status, type, accent, logo_path, currency, price_minor")
+    .select("id, name, status, type, accent, logo_path, cover_path, currency, price_minor")
     .eq("id", id)
     .eq("tenant_id", ctx.organiser.id)
     .maybeSingle();
@@ -99,7 +99,8 @@ export async function requireEvent(id: string, next: string) {
     status: e.status,
     type: e.type,
     accent: e.accent ?? ctx.organiser.accent,
-    logoUrl: (e.logo_path && env ? storageUrl("event-logos", e.logo_path, env.url) : null) ?? ctx.organiser.logoUrl,
+    // The event's own picture: its logo, else its cover, else the organisation's logo.
+    logoUrl: (e.logo_path && env ? storageUrl("event-logos", e.logo_path, env.url) : null) ?? (e.cover_path && env ? storageUrl("event-covers", e.cover_path, env.url) : null) ?? ctx.organiser.logoUrl,
     currency: e.currency,
     priceMinor: e.price_minor,
   };

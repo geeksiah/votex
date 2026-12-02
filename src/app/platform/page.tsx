@@ -1,3 +1,4 @@
+import { emailService } from "@/lib/email";
 import { smsReady } from "@/lib/sms";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export default async function PlatformOverview() {
   ];
   const services: [string, string, "success" | "warning" | "muted", string][] = [
     ["Paystack", paystackKey() ? (paystackKey()!.startsWith("sk_test") ? "Test keys" : "Live keys set") : "Not set up", paystackKey() ? (paystackKey()!.startsWith("sk_test") ? "warning" : "success") : "warning", paystackKey() ? "Working" : "Needs keys"],
-    ["Email", process.env.RESEND_API_KEY ? "Codes and invites" : "RESEND_API_KEY missing", process.env.RESEND_API_KEY ? "success" : "warning", process.env.RESEND_API_KEY ? "Working" : "Needs key"],
+    emailService() ? ["Email", `${emailService()} · codes and invites`, "success", "Working"] : ["Email", "Set RESEND_API_KEY or SMTP_HOST, SMTP_USER, SMTP_PASS", "warning", "Needs setup"],
     process.env.USSD_CALLBACK_SECRET && process.env.USSD_CALLBACK_SECRET.length >= 16
       ? ["USSD provider", "Gateway callback ready at /api/ussd", "success", "Working"]
       : ["USSD provider", "USSD_CALLBACK_SECRET missing", "muted", "Not connected"],

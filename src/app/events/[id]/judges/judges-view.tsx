@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { DateField } from "@/app/events/wizard/wizard-fields";
+import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
@@ -54,6 +55,9 @@ export function JudgesView({ event, round, publicShare, criteria, judges, catego
   const released = Boolean(round?.releasedLabel);
   const totalScored = judges.reduce((s, j) => s + j.scored, 0);
   const totalEntries = judges.reduce((s, j) => s + j.entries, 0);
+  const [jq, setJq] = useState("");
+  const [jf, setJf] = useState<"all" | JudgeRow["status"]>("all");
+  const shownJudges = judges.filter((j) => (jf === "all" || j.status === jf) && (!jq.trim() || `${j.name} ${j.email} ${j.categories}`.toLowerCase().includes(jq.trim().toLowerCase())));
   const allSubmitted = judges.length > 0 && judges.every((j) => j.status === "submitted");
   const criteriaOk = criteria.reduce((s, c) => s + c.weightPct, 0) === 100;
 
@@ -169,6 +173,24 @@ export function JudgesView({ event, round, publicShare, criteria, judges, catego
               </div>
             ) : (
               <>
+                <div className="flex flex-col gap-2 p-2 md:flex-row md:items-center">
+                  <SearchField value={jq} onValueChange={setJq} label="Search judges" className="md:h-11 md:w-[280px]" />
+                  <div role="radiogroup" aria-label="Filter judges" className="flex gap-2 overflow-x-auto [scrollbar-width:none] md:ml-auto">
+                    {(["all", "invited", "scoring", "submitted"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={jf === k}
+                        onClick={() => setJf(k)}
+                        className={cx("vx-press shrink-0 rounded-sm px-3.5 py-2 vx-body-md-medium", jf === k ? "bg-primary text-on-primary" : "border border-border-strong text-fg hover:bg-subtle")}
+                      >
+                        {{ all: "All", invited: "Invited", scoring: "Scoring", submitted: "Submitted" }[k]} {k === "all" ? judges.length : judges.filter((j) => j.status === k).length}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {shownJudges.length === 0 ? <p className="px-3 py-10 text-center vx-body-md text-muted">No judges match.</p> : null}
                 <table className="hidden w-full border-collapse text-left md:table">
                   <thead>
                     <tr className="border-b border-border">
@@ -180,7 +202,7 @@ export function JudgesView({ event, round, publicShare, criteria, judges, catego
                     </tr>
                   </thead>
                   <tbody>
-                    {judges.map((j) => (
+                    {shownJudges.map((j) => (
                       <tr
                         key={j.id}
                         onClick={canManage && !released ? () => setJudge(j) : undefined}
@@ -202,7 +224,7 @@ export function JudgesView({ event, round, publicShare, criteria, judges, catego
                   </tbody>
                 </table>
                 <ul className="flex flex-col md:hidden">
-                  {judges.map((j) => (
+                  {shownJudges.map((j) => (
                     <li key={j.id} className="border-b border-border last:border-0">
                       <button type="button" disabled={!canManage || released} onClick={() => setJudge(j)} className="flex w-full flex-col gap-2 px-3 py-3.5 text-left">
                         <span className="flex items-center gap-3">

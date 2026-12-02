@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { OtpField } from "@/components/ui/otp-field";
 import { TextField } from "@/components/ui/text-field";
+import { Dropdown } from "@/components/ui/dropdown";
 import { cx } from "@/lib/cx";
 import { createClient } from "@/lib/supabase/client";
 import type { FormField } from "@/lib/nominations";
@@ -37,28 +38,7 @@ export function NominateForm({ eventId, categories, initialCategory, defaultFiel
   return (
     <form action={submit} className={cx("flex flex-1 flex-col", card && "md:rounded-lg md:border md:border-border md:p-6")}>
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="vx-body-md-medium text-fg">Category</span>
-          <span className="relative flex">
-            <select
-              name="category"
-              value={category}
-              required
-              onChange={(e) => setCategory(e.target.value)}
-              className={cx("h-14 w-full appearance-none rounded-md border border-border-strong bg-bg pr-11 pl-4 vx-body-lg outline-none focus-visible:border-2 focus-visible:border-focus", category ? "text-fg" : "text-faint")}
-            >
-              <option value="" disabled>
-                Choose a category
-              </option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <Icon name="chevron-right" size={20} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-muted" />
-          </span>
-        </label>
+        <Dropdown label="Category" name="category" required value={category} onChange={setCategory} placeholder="Choose a category" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
         <TextField name="nominee" label={self ? "Your name" : "Nominee name"} autoComplete="off" required maxLength={80} valueSize="md" />
         {fields.map((f) => (
           <Field key={f.id} field={f} eventId={eventId} error={err(f.label)} onUploading={(d) => setUploading((n) => n + d)} />
@@ -112,22 +92,11 @@ function Field({ field: f, eventId, error, onUploading }: { field: FormField; ev
       return <TextField {...common} type="text" inputMode="url" placeholder="instagram.com/…" />;
     case "choice":
       return (
-        <label className="flex flex-col gap-1.5">
-          <span className="vx-body-md-medium text-fg">{label}</span>
-          <span className="relative flex">
-            <select name={name} required={f.required} defaultValue="" className="h-14 w-full appearance-none rounded-md border border-border-strong bg-bg pr-11 pl-4 vx-body-lg text-fg outline-none focus-visible:border-2 focus-visible:border-focus">
-              <option value="">{f.required ? "Choose one" : "None"}</option>
-              {f.options.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-            <Icon name="chevron-right" size={20} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-muted" />
-          </span>
+        <div className="flex flex-col gap-1.5">
+          <ChoiceField label={label} name={name} required={f.required} options={f.options} />
           {f.help ? <span className="vx-caption text-muted">{f.help}</span> : null}
           {error ? <span className="vx-caption-medium text-danger-fg">{error}</span> : null}
-        </label>
+        </div>
       );
     case "photo":
     case "file":
@@ -299,4 +268,10 @@ export function NominationSteps({ steps }: { steps: { title: string; line: strin
       ))}
     </ol>
   );
+}
+
+/** A choice question in the nomination form: kept here so the form can stay uncontrolled. */
+function ChoiceField({ label, name, required, options }: { label: string; name: string; required: boolean; options: string[] }) {
+  const [v, setV] = useState("");
+  return <Dropdown label={label} name={name} required={required} value={v} onChange={setV} placeholder={required ? "Choose one" : "None"} options={[...(required ? [] : [{ value: "", label: "None" }]), ...options.map((o) => ({ value: o, label: o }))]} />;
 }

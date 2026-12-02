@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -146,18 +147,17 @@ function Questions({ eventId, categories, initialScope, fields: all, canEdit }: 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 vx-body-md text-muted">
+        <div className="flex items-center gap-2 vx-body-md text-muted">
           Form for
-          <select value={scope ?? ""} onChange={(e) => changeScope(e.target.value || null)} className="h-10 rounded-sm border border-border-strong bg-bg px-3 vx-body-md text-fg">
-            <option value="">Every category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {own.has(c.id) ? " (own form)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Dropdown
+            variant="compact"
+            label="Form for"
+            value={scope ?? ""}
+            onChange={(v) => changeScope(v || null)}
+            className="w-[260px]"
+            options={[{ value: "", label: "Every category" }, ...categories.map((c) => ({ value: c.id, label: c.name, detail: own.has(c.id) ? "Own form" : undefined }))]}
+          />
+        </div>
         <span className="flex-1" />
         {canEdit ? (
           <Button size="md" busy={pending} disabled={!dirty && !(scope && !own.has(scope) && list.length)} onClick={save}>
@@ -226,16 +226,13 @@ function Questions({ eventId, categories, initialScope, fields: all, canEdit }: 
             {cur ? (
               <>
                 <TextField label="Question" value={cur.label} onChange={(e) => update(cur.key!, { label: e.target.value.slice(0, 80) })} valueSize="md" disabled={!canEdit} />
-                <label className="flex flex-col gap-1.5">
-                  <span className="vx-body-md-medium text-fg">Answer type</span>
-                  <select value={cur.kind} disabled={!canEdit} onChange={(e) => update(cur.key!, { kind: e.target.value as FieldKind, options: e.target.value === "choice" && !cur.options.length ? [""] : cur.options })} className="h-12 rounded-md border border-border-strong bg-bg px-3 vx-body-md text-fg">
-                    {KINDS.map((k) => (
-                      <option key={k.kind} value={k.kind}>
-                        {k.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  label="Answer type"
+                  value={cur.kind}
+                  disabled={!canEdit}
+                  onChange={(v) => update(cur.key!, { kind: v as FieldKind, options: v === "choice" && !cur.options.length ? [""] : cur.options })}
+                  options={KINDS.map((k) => ({ value: k.kind, label: k.label }))}
+                />
                 <TextField label="Help text (optional)" value={cur.help ?? ""} onChange={(e) => update(cur.key!, { help: e.target.value.slice(0, 160) || null })} valueSize="md" disabled={!canEdit} />
                 {cur.kind === "choice" ? (
                   <div className="flex flex-col gap-2">

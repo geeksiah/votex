@@ -7,9 +7,9 @@ import { EventsView, parseFilter, type EventListItem } from "./events-view";
 export const metadata: Metadata = { title: "Events" };
 export const dynamic = "force-dynamic";
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const { supabase, user, role, organiser } = await requireOrganiser("/events");
-  const { status } = await searchParams;
+  const { status, q } = await searchParams;
   const { data } = await supabase
     .from("events")
     .select("id, name, slug, type, status, opens_at, closes_at, cover_path, logo_path, accent, setup_step")
@@ -32,7 +32,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     closes_at: e.closes_at,
     accent: e.accent ?? organiser.accent,
     coverUrl: img("event-covers", e.cover_path),
-    logoUrl: img("event-logos", e.logo_path) ?? organiser.logoUrl,
+    logoUrl: img("event-logos", e.logo_path) ?? img("event-covers", e.cover_path) ?? organiser.logoUrl,
     setupStep: e.setup_step,
     votes: votesBy.get(e.id) ?? 0,
     slug: e.slug,
@@ -45,6 +45,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       canCreate={role === "owner" || role === "admin"}
       events={events}
       filter={parseFilter(status)}
+      query={(q ?? "").slice(0, 80)}
     />
   );
 }

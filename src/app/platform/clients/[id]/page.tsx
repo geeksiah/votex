@@ -91,6 +91,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <ClientSms
           tenantId={id}
           on={Boolean(t.sms_enabled)}
+          ussd={Boolean(t.ussd_allowed)}
+          ussdReady={(process.env.USSD_CALLBACK_SECRET ?? "").length >= 16}
           sent={(sms ?? []).filter((m) => m.status === "sent").length}
           failed={(sms ?? []).filter((m) => m.status === "failed").length}
           ready={smsReady()}

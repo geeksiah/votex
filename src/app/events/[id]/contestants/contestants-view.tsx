@@ -194,6 +194,10 @@ export function ContestantsView({
             <ButtonLink href={`/events/${event.id}/contestants/portal`} size="md" variant="quiet" className="max-lg:hidden">
               Contestant portal
             </ButtonLink>
+            <a href="/templates/votex-contestants-template.csv" download className="vx-press flex h-10 items-center gap-1.5 rounded-sm px-2 vx-body-md-medium text-muted hover:bg-subtle hover:text-fg max-lg:hidden">
+              <Icon name="download" size={18} />
+              CSV template
+            </a>
             <ButtonLink href={`/events/${event.id}/contestants/import`} size="md" variant="secondary" className="max-lg:hidden">
               Import CSV
             </ButtonLink>

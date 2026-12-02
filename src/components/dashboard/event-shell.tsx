@@ -53,6 +53,68 @@ export function eventSections(id: string, type?: string): Item[] {
   return items.filter(Boolean) as Item[];
 }
 
+// Desktop menu: Overview, then groups that open one at a time (the one holding the current page starts
+// open), so the menu fits without a scrollbar.
+const GROUPS: { id: string; label: string; keys: EventSection[] }[] = [
+  { id: "event", label: "Event", keys: ["categories", "contestants", "nominations", "judges", "register"] },
+  { id: "money", label: "Money", keys: ["tickets", "transactions", "offline"] },
+  { id: "manage", label: "Share & settings", keys: ["share", "activity", "settings"] },
+];
+
+function NavLink({ it, on }: { it: Item; on: boolean }) {
+  return (
+    <Link
+      href={it.href}
+      aria-current={on ? "page" : undefined}
+      className={cx(
+        "vx-press flex h-10 items-center gap-3 rounded-sm px-3 transition-colors",
+        on ? "bg-subtle vx-body-md-strong text-fg" : "vx-body-md-medium text-muted hover:bg-subtle hover:text-fg",
+      )}
+    >
+      <Icon name={it.icon} size={20} />
+      <span className="flex-1">{it.label}</span>
+      <LinkPending />
+    </Link>
+  );
+}
+
+function SideNav({ items, active }: { items: Item[]; active: EventSection }) {
+  const groups = GROUPS.map((g) => ({ ...g, items: items.filter((i) => g.keys.includes(i.key)) })).filter((g) => g.items.length);
+  const holding = groups.find((g) => g.keys.includes(active))?.id ?? groups[0]?.id ?? null;
+  const [open, setOpen] = useState<string | null>(holding);
+  const overview = items.find((i) => i.key === "overview");
+  return (
+    <nav aria-label="Event" className="flex flex-col gap-0.5">
+      {overview ? <NavLink it={overview} on={active === "overview"} /> : null}
+      {groups.map((g) => {
+        const isOpen = open === g.id;
+        const hasActive = g.keys.includes(active);
+        return (
+          <div key={g.id} className="flex flex-col pt-2">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => setOpen(isOpen ? null : g.id)}
+              className="vx-press flex h-8 items-center gap-2 rounded-sm px-3 text-left vx-caption-medium text-muted transition-colors hover:text-fg"
+            >
+              <span className="flex-1">{g.label}</span>
+              {!isOpen && hasActive ? <span aria-hidden className="size-1.5 rounded-full bg-fg" /> : null}
+              <Icon name="chevron-right" size={16} className={cx("transition-transform duration-200", isOpen && "rotate-90")} />
+            </button>
+            <div className={cx("grid transition-[grid-template-rows] duration-200 ease-out", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+              <div className="flex min-h-0 flex-col gap-0.5 overflow-hidden" inert={!isOpen}>
+                {g.items.map((it) => (
+                  <NavLink key={it.key} it={it} on={it.key === active} />
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
 // The frame lives in the event layout, so moving between sections keeps the menu on screen and only the
 // page area changes (with a skeleton while it loads). Pages still wrap themselves in <EventShell>: inside
 // the frame it only passes its children through; on its own (design fixtures) it draws the frame.
@@ -117,26 +179,7 @@ function Frame({ organisation, person, event, active, children, bare }: Props) {
             <StatusBadge status={badge(event.status)} />
           </div>
         </div>
-        <nav aria-label="Event" className="flex flex-col gap-0.5">
-          {items.map((it) => {
-            const on = it.key === active;
-            return (
-              <Link
-                key={it.key}
-                href={it.href}
-                aria-current={on ? "page" : undefined}
-                className={cx(
-                  "vx-press flex h-10 items-center gap-3 rounded-sm px-3 transition-colors",
-                  on ? "bg-subtle vx-body-md-strong text-fg" : "vx-body-md-medium text-muted hover:bg-subtle hover:text-fg",
-                )}
-              >
-                <Icon name={it.icon} size={20} />
-                <span className="flex-1">{it.label}</span>
-                <LinkPending />
-              </Link>
-            );
-          })}
-        </nav>
+        <SideNav items={items} active={active} />
         <span className="min-h-6 flex-1" />
         <SidebarPerson person={{ name: null, ...person }} />
       </aside>

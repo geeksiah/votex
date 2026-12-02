@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -198,23 +199,15 @@ export function ContestantEditor({ event, contestant, categories, defaultCategor
                 </span>
               ))}
               {remaining.length ? (
-                <label className="relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[16px] border border-border-strong pr-3 pl-2.5 vx-body-md-medium text-fg hover:bg-subtle">
-                  <Icon name="plus" size={16} />
-                  Add
-                  <select
-                    aria-label="Add a category"
-                    value=""
-                    onChange={(e) => e.target.value && setCats([...cats, e.target.value])}
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                  >
-                    <option value="">Add a category</option>
-                    {remaining.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  variant="chip"
+                  label="Add a category"
+                  placeholder="Add"
+                  leading={<Icon name="plus" size={16} />}
+                  value=""
+                  onChange={(v) => v && setCats([...cats, v])}
+                  options={remaining.map((c) => ({ value: c.id, label: c.name }))}
+                />
               ) : null}
             </div>
             <p className="vx-caption text-muted">{categories.length ? "Votes are counted separately in each category." : "Add categories first, then put contestants in them."}</p>

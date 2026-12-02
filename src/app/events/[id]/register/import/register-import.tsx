@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCard } from "@/components/ui/template-card";
+import { Dropdown } from "@/components/ui/dropdown";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -7,7 +9,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Toast } from "@/components/ui/toast";
 import { cx } from "@/lib/cx";
-import { REGISTER_EXAMPLE, REGISTER_FIELD_LABEL, checkRegister, readRegister, type RegisterField } from "@/lib/register";
+import { REGISTER_FIELD_LABEL, checkRegister, readRegister, type RegisterField } from "@/lib/register";
 import { addVoters, saveRegisterSettings } from "../actions";
 
 // Figma O10 · "Import the voter register": step 1 choose a file, step 2 check and import.
@@ -87,10 +89,7 @@ export function RegisterImport({ eventId, emailReady }: { eventId: string; email
             <span className="max-w-[420px] vx-body-md text-muted">One row per voter: an ID, a name and an email. A group column (college, branch) is optional.</span>
           </button>
           <input ref={input} type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
-          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(REGISTER_EXAMPLE)}`} download="voter-register-example.csv" className="flex items-center gap-1.5 self-start vx-body-md-strong text-fg underline-offset-4 hover:underline">
-            <Icon name="download" size={18} />
-            Download an example
-          </a>
+          <TemplateCard href="/templates/votex-voter-register-template.csv" file="votex-voter-register-template.csv" columns="Columns: ID, name, group, email, phone" />
         </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -114,17 +113,14 @@ export function RegisterImport({ eventId, emailReady }: { eventId: string; email
                 {file.headings.map((h, i) => (
                   <label key={i} className="flex items-center gap-3">
                     <span className="min-w-0 flex-1 truncate vx-body-md text-fg">{h || `Column ${i + 1}`}</span>
-                    <select
-                      value={file.fields[i]}
-                      onChange={(e) => setFile({ ...file, fields: file.fields.map((f, j) => (j === i ? (e.target.value as RegisterField) : f === e.target.value && e.target.value !== "skip" ? "skip" : f)) })}
-                      className="h-10 w-[170px] rounded-sm border border-border-strong bg-bg px-3 vx-body-md text-fg"
-                    >
-                      {(Object.keys(REGISTER_FIELD_LABEL) as RegisterField[]).map((f) => (
-                        <option key={f} value={f}>
-                          {REGISTER_FIELD_LABEL[f]}
-                        </option>
-                      ))}
-                    </select>
+<Dropdown
+                      variant="compact"
+                      label={`Column ${h || i + 1}`}
+                      value={file.fields[i]!}
+                      onChange={(v) => setFile({ ...file, fields: file.fields.map((f, j) => (j === i ? (v as RegisterField) : f === v && v !== "skip" ? "skip" : f)) })}
+                      className="w-[170px]"
+                      options={(Object.keys(REGISTER_FIELD_LABEL) as RegisterField[]).map((f) => ({ value: f, label: REGISTER_FIELD_LABEL[f] }))}
+                    />
                   </label>
                 ))}
               </div>

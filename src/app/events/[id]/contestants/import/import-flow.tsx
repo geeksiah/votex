@@ -1,12 +1,13 @@
 "use client";
 
+import { TemplateCard } from "@/components/ui/template-card";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PageLoading } from "@/components/ui/page-loading";
 import { cx } from "@/lib/cx";
-import { EXAMPLE_CSV, FIELD_LABEL, checkRows, guessField, parseCsv, problemSentences, rowList, toCsv, type ImportField } from "@/lib/csv";
+import { FIELD_LABEL, checkRows, guessField, parseCsv, problemSentences, rowList, toCsv, type ImportField } from "@/lib/csv";
 import { createClient } from "@/lib/supabase/client";
 import { SelectField } from "@/app/events/wizard/wizard-fields";
 
@@ -220,10 +221,7 @@ export function ImportFlow({ event, categories, sample }: Props) {
                   {t}
                 </p>
               ))}
-              <button type="button" onClick={() => download("contestants-example.csv", EXAMPLE_CSV)} className="mt-2 flex items-center gap-2 self-start vx-body-md-medium text-fg underline-offset-4 hover:underline">
-                <Icon name="arrow-down" size={20} />
-                Download an example file
-              </button>
+              <TemplateCard href="/templates/votex-contestants-template.csv" file="votex-contestants-template.csv" columns="Columns: full name, category, code, photo link, phone" className="mt-2" />
             </div>
           </div>
         ) : null}

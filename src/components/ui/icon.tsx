@@ -73,6 +73,13 @@ const paths = {
     </>
   ),
   list: <path d="M9 6.5H20M9 12H20M9 17.5H20M4.5 6.5H4.51M4.5 12H4.51M4.5 17.5H4.51" strokeWidth="2.2" strokeLinecap="round" />,
+  image: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" strokeWidth="2" />
+      <circle cx="9" cy="10" r="1.75" strokeWidth="1.75" />
+      <path d="M20.5 15.5L15.5 11L6 19.5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3.5" y="5" width="17" height="15" rx="2.5" strokeWidth="2" />

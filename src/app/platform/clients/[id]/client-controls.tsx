@@ -7,7 +7,7 @@ import { ChoiceCard, Modal } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import { Toast } from "@/components/ui/toast";
 import { Toggle } from "@/app/events/wizard/wizard-fields";
-import { setClientFee, setClientSms, setSuspended } from "../../actions";
+import { setClientFee, setClientSms, setClientUssd, setSuspended } from "../../actions";
 
 // P2 · Votex fee (platform fee or an agreed rate) and Suspend / Resume. Each change asks for a reason.
 export function ClientControls({ tenantId, fee, platformFee, suspended, canFee, canSuspend }: { tenantId: string; fee: number | null; platformFee: number; suspended: boolean; canFee: boolean; canSuspend: boolean }) {
@@ -82,16 +82,34 @@ export function ClientControls({ tenantId, fee, platformFee, suspended, canFee, 
 }
 
 /** SMS add-on for one client: voter codes and ticket links by text. Usage this month beside it. */
-export function ClientSms({ tenantId, on, sent, failed, ready, canChange }: { tenantId: string; on: boolean; sent: number; failed: number; ready: boolean; canChange: boolean }) {
+export function ClientSms({ tenantId, on, ussd, sent, failed, ready, ussdReady, canChange }: { tenantId: string; on: boolean; ussd: boolean; sent: number; failed: number; ready: boolean; ussdReady: boolean; canChange: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState(on);
+  const [ussdOn, setUssdOn] = useState(ussd);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
   return (
     <section className="flex flex-col rounded-lg border border-border bg-bg px-5 pt-5 pb-2 md:px-6">
-      <h2 className="vx-body-lg-strong text-fg">SMS</h2>
-      <p className="vx-caption text-muted">
-        {sent.toLocaleString("en-GB")} sent this month{failed ? ` · ${failed.toLocaleString("en-GB")} failed` : ""}
+      <h2 className="vx-body-lg-strong text-fg">USSD and SMS</h2>
+      <Toggle
+        label="USSD voting"
+        note={`Lets this client turn on USSD for their paid events.${ussdReady ? "" : " No USSD gateway is connected yet."}`}
+        checked={ussdOn}
+        fixed={!canChange}
+        onChange={(v) => {
+          setUssdOn(v);
+          setError(null);
+          start(async () => {
+            const r = await setClientUssd(tenantId, v);
+            if (r.error) {
+              setUssdOn(!v);
+              setError(r.error);
+            } else router.refresh();
+          });
+        }}
+      />
+      <p className="pt-3 vx-caption text-muted">
+        SMS: {sent.toLocaleString("en-GB")} sent this month{failed ? ` · ${failed.toLocaleString("en-GB")} failed` : ""}
         {ready ? "" : " · No SMS provider set up yet, so nothing is sent"}
       </p>
       <Toggle

@@ -21,12 +21,13 @@ export async function savePayoutAccount(input: { bankCode: string; accountNumber
     if (!bank) return { error: "Choose where to get paid" };
     bankName = bank.name;
     mobile = bank.type === "mobile_money";
-  } catch {
-    return { error: "Payments are not set up yet. Try again later." };
+  } catch (e) {
+    return { error: e instanceof PaystackError ? `Paystack: ${e.message}` : "Could not reach Paystack. Try again." };
   }
 
   const db = adminClient();
-  if (!db) return { error: "Payments are not set up yet. Try again later." };
+  // The payout account is saved with the server key; without it nothing can be stored.
+  if (!db) return { error: "The server is missing SUPABASE_SERVICE_ROLE_KEY. Add it in Vercel and redeploy." };
   try {
     const sub = await createSubaccount({
       businessName: organiser.name,

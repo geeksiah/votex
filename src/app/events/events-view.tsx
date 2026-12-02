@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LinkPending } from "@/components/motion/link-pending";
 import { cx } from "@/lib/cx";
+import { UrlSearch } from "@/components/ui/url-search";
 import { EventMenu } from "./event-menu";
 import { eventDateLine, type EventStatusValue } from "@/lib/event-display";
 
@@ -48,13 +49,15 @@ type Props = {
   canCreate: boolean;
   events: EventListItem[];
   filter: EventFilter;
+  query?: string;
   /** Owners and admins: duplicate and delete. */
   canManage?: boolean;
 };
 
-export function EventsView({ organisation, person, canCreate, events, filter, canManage = canCreate }: Props) {
+export function EventsView({ organisation, person, canCreate, events, filter, query = "", canManage = canCreate }: Props) {
   const count = (s: EventFilter) => (s === "all" ? events.length : events.filter((e) => e.status === s).length);
-  const shown = filter === "all" ? events : events.filter((e) => e.status === filter);
+  const needle = query.trim().toLowerCase();
+  const shown = (filter === "all" ? events : events.filter((e) => e.status === filter)).filter((e) => !needle || e.name.toLowerCase().includes(needle) || (e.slug ?? "").toLowerCase().includes(needle));
   const live = count("live");
   const summary = `${events.length} ${events.length === 1 ? "event" : "events"}${live ? ` · ${live} live now` : ""}`;
 
@@ -76,16 +79,18 @@ export function EventsView({ organisation, person, canCreate, events, filter, ca
             ) : null}
           </div>
 
-          <nav aria-label="Filter events" className="hidden flex-wrap gap-2 md:flex">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <UrlSearch label="Search events" className="md:order-2 md:ml-auto md:h-11 md:w-[280px]" />
+          <nav aria-label="Filter events" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
             {FILTERS.map((f) => {
               const on = f.key === filter;
               return (
                 <Link
                   key={f.key}
-                  href={f.key === "all" ? "/events" : `/events?status=${f.key}`}
+                  href={`/events${f.key === "all" ? (needle ? `?q=${encodeURIComponent(query)}` : "") : `?status=${f.key}${needle ? `&q=${encodeURIComponent(query)}` : ""}`}`}
                   aria-current={on ? "page" : undefined}
                   className={cx(
-                    "rounded-sm px-3.5 py-2 vx-body-md-medium",
+                    "shrink-0 rounded-sm px-3.5 py-2 vx-body-md-medium",
                     on ? "bg-primary text-on-primary" : "border border-border-strong text-fg hover:bg-bg",
                   )}
                 >
@@ -94,6 +99,14 @@ export function EventsView({ organisation, person, canCreate, events, filter, ca
               );
             })}
           </nav>
+          </div>
+
+          {shown.length === 0 ? (
+            <div className="flex flex-col items-center gap-1 py-16 text-center">
+              <p className="vx-body-lg-strong text-fg">{needle ? `No event called "${query}"` : "No events here"}</p>
+              <p className="vx-body-md text-muted">{needle ? "Check the spelling, or look under another status." : "Try another status."}</p>
+            </div>
+          ) : null}
 
           <div className="mt-1 flex flex-col gap-3 md:mt-0 md:grid md:grid-cols-2 md:gap-5 xl:grid-cols-3">
             {shown.map((e) => (
